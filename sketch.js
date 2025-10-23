@@ -48,7 +48,7 @@ function setup() {
     background(255); 
     // 移除 noLoop()
     
-    // 設定 HSB 顏色模式 (色相、飽和度、亮度)，色相範圍為 0-360，用於隨機多彩效果
+    // 設定 HSB 顏色模式 (色相、飽和度、亮度)，色相範圍為 0-255
     colorMode(HSB, 255); 
 } 
 
@@ -73,16 +73,22 @@ function draw() {
             fireworks.push(new Firework(startX, height)); 
         }
         
+        // 【關鍵修改：使用 push/pop 隔離繪圖狀態】
+        push();
         // 畫一個大圓圈代表完美 [7]
         fill(0, 200, 50, 150); // 綠色 (RGBA 格式)
-        noStroke();
+        noStroke(); 
         circle(width / 2, height / 2 + 150, 150);
+        pop(); // 恢復之前的繪圖狀態 (確保粒子可以正確使用 stroke)
         
     } else if (percentage >= 60) {
+        // 【關鍵修改：使用 push/pop 隔離繪圖狀態】
+        push();
         // 畫一個方形 [4]
         fill(255, 181, 35, 150);
         rectMode(CENTER);
         rect(width / 2, height / 2 + 150, 150, 150);
+        pop(); // 恢復之前的繪圖狀態
     } 
     
     // 處理和繪製煙火
@@ -99,29 +105,28 @@ function draw() {
     // A. 根據分數區間改變文本顏色和內容 (畫面反映一)
     // -----------------------------------------------------------------
     
+    // 【建議：使用 push/pop 隔離文字樣式，雖然不是主要問題，但能避免潛在衝突】
+    push();
     textSize(80); 
     textAlign(CENTER);
     
     if (percentage >= 90) {
-        // 滿分或高分：顯示鼓勵文本，使用鮮豔顏色
-        fill(0, 200, 50); // 綠色 [6]
+        fill(0, 200, 50); 
         text("恭喜！優異成績！", width / 2, height / 2 - 50);
         
     } else if (percentage >= 60) {
-        // 中等分數：顯示一般文本，使用黃色 [6]
         fill(255, 181, 35); 
         text("成績良好，請再接再厲。", width / 2, height / 2 - 50);
         
     } else if (percentage > 0) {
-        // 低分：顯示警示文本，使用紅色 [6]
         fill(200, 0, 0); 
         text("需要加強努力！", width / 2, height / 2 - 50);
         
     } else {
-        // 尚未收到分數或分數為 0
         fill(150);
         text(scoreText, width / 2, height / 2);
     }
+    pop();
 
     // 顯示具體分數
     textSize(50);
@@ -141,7 +146,7 @@ class Particle {
     constructor(x, y, hue) {
         this.pos = createVector(x, y); // 位置
         this.vel = p5.Vector.random2D(); // 隨機速度向量
-        // 【修改點】增大初始速度範圍，讓爆炸感更強烈
+        // 增大初始速度範圍，讓爆炸感更強烈
         this.vel.mult(random(5, 15)); 
         this.acc = createVector(0, 0); // 加速度
         this.lifespan = 255; // 生命值 (控制透明度)
@@ -159,12 +164,13 @@ class Particle {
         this.vel.mult(0.95); 
         this.pos.add(this.vel); // 更新位置
         this.acc.mult(0); // 重設加速度
-        this.lifespan -= 4; // 減少生命值 (使其逐漸消失)
+        // 【修改點】減少透明度降低速度，讓粒子壽命更長一點，看得更清楚
+        this.lifespan -= 2; 
     }
 
     show() {
+        // point() 依賴 stroke() 來繪製
         strokeWeight(3);
-        // 顏色使用 HSB 模式，H: 煙火顏色, S: 100, B: 100, Alpha: lifespan
         // HSB 模式下，色相(hue)是 0-255，飽和度(saturation)和亮度(brightness)設定為 255 (最大值) 
         stroke(this.hue, 255, 255, this.lifespan); 
         point(this.pos.x, this.pos.y);
@@ -218,9 +224,9 @@ class Firework {
     }
 
     explode() {
-        // 【修改點】增加粒子數量到 150 個，讓爆炸更密集
+        // 增加粒子數量到 150 個，讓爆炸更密集
         for (let i = 0; i < 150; i++) {
-            // 【關鍵修改：隨機顏色】讓每個粒子都有一個隨機的色相，製造繽紛效果
+            // 讓每個粒子都有一個隨機的色相，製造繽紛效果
             this.particles.push(new Particle(this.pos.x, this.pos.y, random(255)));
         }
     }
