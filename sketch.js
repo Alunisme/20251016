@@ -46,29 +46,27 @@ function setup() {
     // ... (其他設置)
     createCanvas(windowWidth / 2, windowHeight / 2); 
     background(255); 
-    // 【修改點 1】移除 noLoop()，讓 draw() 持續執行
-    // noLoop(); 
+    // 移除 noLoop()
     
-    // 【新增點 2】設定 HSB 顏色模式 (色相、飽和度、亮度)
-    colorMode(HSB); 
+    // 設定 HSB 顏色模式 (色相、飽和度、亮度)，色相範圍為 0-360，用於隨機多彩效果
+    colorMode(HSB, 255); 
 } 
 
 // score_display.js 中的 draw() 函數片段
 
 function draw() { 
-    // 【修改點 3】使用帶有透明度的背景，產生粒子殘影 (Trail Effect)
+    // 使用帶有透明度的背景 (Alpha = 30)，產生粒子殘影 (Trail Effect)
     background(255, 30); 
 
     // 計算百分比
     let percentage = (finalScore / maxScore) * 100;
     
     // -----------------------------------------------------------------
-    // B. 根據分數觸發不同的幾何圖形反映 (畫面反映二) & 煙火特效
+    // B. 根據分數觸發不同的幾何圖形反映 & 煙火特效
     // -----------------------------------------------------------------
     
     if (percentage >= 90) {
-        // 【新增點 4】90分以上：新增一個煙火（每 30 幀新增一次，產生連發效果）
-        // frameCount 是 p5.js 內建的幀數計數器
+        // 90分以上：新增一個煙火（每 30 幀新增一次，產生連發效果）
         if (frameCount % 30 === 0) {
             // 隨機在下方寬度的 1/4 到 3/4 範圍內發射
             let startX = random(width / 4, width * 3 / 4);
@@ -87,7 +85,7 @@ function draw() {
         rect(width / 2, height / 2 + 150, 150, 150);
     } 
     
-    // 【新增點 5】處理和繪製煙火
+    // 處理和繪製煙火
     for (let i = fireworks.length - 1; i >= 0; i--) {
         fireworks[i].update();
         fireworks[i].show();
@@ -129,9 +127,6 @@ function draw() {
     textSize(50);
     fill(50);
     text(`得分: ${finalScore}/${maxScore}`, width / 2, height / 2 + 50);
-    
-    // 如果您想要更複雜的視覺效果，還可以根據分數修改線條粗細 (strokeWeight) 
-    // 或使用 sin/cos 函數讓圖案的動畫效果有所不同 [8, 9]。
 }
 
 
@@ -146,7 +141,8 @@ class Particle {
     constructor(x, y, hue) {
         this.pos = createVector(x, y); // 位置
         this.vel = p5.Vector.random2D(); // 隨機速度向量
-        this.vel.mult(random(2, 10)); // 爆炸後的速度大小
+        // 【修改點】增大初始速度範圍，讓爆炸感更強烈
+        this.vel.mult(random(5, 15)); 
         this.acc = createVector(0, 0); // 加速度
         this.lifespan = 255; // 生命值 (控制透明度)
         this.hue = hue; // 顏色
@@ -159,7 +155,7 @@ class Particle {
     update() {
         this.applyForce(createVector(0, GRAVITY)); // 施加重力
         this.vel.add(this.acc); // 更新速度
-        // 摩擦力或空氣阻力，讓粒子慢下來
+        // 摩擦力/空氣阻力，讓粒子慢下來
         this.vel.mult(0.95); 
         this.pos.add(this.vel); // 更新位置
         this.acc.mult(0); // 重設加速度
@@ -169,7 +165,7 @@ class Particle {
     show() {
         strokeWeight(3);
         // 顏色使用 HSB 模式，H: 煙火顏色, S: 100, B: 100, Alpha: lifespan
-        // 顏色模式：stroke(h, s, b, alpha)
+        // HSB 模式下，色相(hue)是 0-255，飽和度(saturation)和亮度(brightness)設定為 255 (最大值) 
         stroke(this.hue, 255, 255, this.lifespan); 
         point(this.pos.x, this.pos.y);
     }
@@ -188,7 +184,7 @@ class Firework {
         this.pos = createVector(x, y); // 初始位置 (底部中央)
         this.vel = createVector(0, random(-10, -15)); // 初始向上速度
         this.acc = createVector(0, 0); // 加速度
-        this.hue = random(255); // 隨機顏色 (0-255)
+        this.hue = random(255); // 隨機顏色 (用於火箭上升階段)
         this.exploded = false; // 是否已爆炸
         this.particles = []; // 爆炸後的粒子陣列
     }
@@ -222,10 +218,10 @@ class Firework {
     }
 
     explode() {
-        // 產生 100 個粒子
-        for (let i = 0; i < 100; i++) {
-            // 讓所有粒子繼承煙火的顏色
-            this.particles.push(new Particle(this.pos.x, this.pos.y, this.hue));
+        // 【修改點】增加粒子數量到 150 個，讓爆炸更密集
+        for (let i = 0; i < 150; i++) {
+            // 【關鍵修改：隨機顏色】讓每個粒子都有一個隨機的色相，製造繽紛效果
+            this.particles.push(new Particle(this.pos.x, this.pos.y, random(255)));
         }
     }
 
@@ -233,7 +229,6 @@ class Firework {
         if (!this.exploded) {
             // 繪製火箭上升
             strokeWeight(4);
-            // 顏色模式：stroke(h, s, b)
             stroke(this.hue, 255, 255); 
             point(this.pos.x, this.pos.y);
         } else {
