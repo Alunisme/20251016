@@ -13,6 +13,7 @@ let scoreText = ""; // 用於 p5.js 繪圖的文字
 let fireworks = []; // 儲存 Firework 物件的陣列
 const GRAVITY = 0.2; // 重力常數
 
+
 window.addEventListener('message', function (event) {
     // 執行來源驗證...
     // ...
@@ -28,7 +29,7 @@ window.addEventListener('message', function (event) {
         console.log("新的分數已接收:", scoreText); 
         
         // ----------------------------------------
-        // 關鍵步驟 2: 呼叫重新繪製 (見方案二)
+        // 關鍵步驟 2: 呼叫重新繪製 
         // ----------------------------------------
         if (typeof redraw === 'function') {
             redraw(); 
@@ -45,31 +46,32 @@ function setup() {
     // ... (其他設置)
     createCanvas(windowWidth / 2, windowHeight / 2); 
     background(255); 
-    // 煙火需要持續的 draw() 循環，所以我們移除 noLoop()，
-    // 改用條件判斷來控制分數文字的繪製頻率
+    // 【修改點 1】移除 noLoop()，讓 draw() 持續執行
     // noLoop(); 
-    colorMode(HSB); // 使用 HSB 顏色模式方便隨機色彩
     
-    // 初始化一發煙火（可選，用於測試）
-    // fireworks.push(new Firework(width / 2, height));
+    // 【新增點 2】設定 HSB 顏色模式 (色相、飽和度、亮度)
+    colorMode(HSB); 
 } 
 
 // score_display.js 中的 draw() 函數片段
 
 function draw() { 
-    // 清除背景，使用帶有透明度的背景來產生粒子殘影 (Trail Effect)
+    // 【修改點 3】使用帶有透明度的背景，產生粒子殘影 (Trail Effect)
     background(255, 30); 
 
     // 計算百分比
     let percentage = (finalScore / maxScore) * 100;
     
-    // --- B. 根據分數觸發不同的幾何圖形反映 (畫面反映二) & 煙火特效 ---
+    // -----------------------------------------------------------------
+    // B. 根據分數觸發不同的幾何圖形反映 (畫面反映二) & 煙火特效
+    // -----------------------------------------------------------------
     
     if (percentage >= 90) {
-        // 90分以上：新增一個煙火（每 30 幀新增一次，產生連發效果）
+        // 【新增點 4】90分以上：新增一個煙火（每 30 幀新增一次，產生連發效果）
+        // frameCount 是 p5.js 內建的幀數計數器
         if (frameCount % 30 === 0) {
-            // 隨機在下方寬度的 1/3 到 2/3 範圍內發射
-            let startX = random(width / 3, width * 2 / 3);
+            // 隨機在下方寬度的 1/4 到 3/4 範圍內發射
+            let startX = random(width / 4, width * 3 / 4);
             fireworks.push(new Firework(startX, height)); 
         }
         
@@ -84,7 +86,8 @@ function draw() {
         rectMode(CENTER);
         rect(width / 2, height / 2 + 150, 150, 150);
     } 
-    // 處理和繪製煙火
+    
+    // 【新增點 5】處理和繪製煙火
     for (let i = fireworks.length - 1; i >= 0; i--) {
         fireworks[i].update();
         fireworks[i].show();
@@ -94,7 +97,9 @@ function draw() {
         }
     }
     
-    // --- A. 根據分數區間改變文本顏色和內容 (畫面反映一) ---
+    // -----------------------------------------------------------------
+    // A. 根據分數區間改變文本顏色和內容 (畫面反映一)
+    // -----------------------------------------------------------------
     
     textSize(80); 
     textAlign(CENTER);
@@ -124,6 +129,9 @@ function draw() {
     textSize(50);
     fill(50);
     text(`得分: ${finalScore}/${maxScore}`, width / 2, height / 2 + 50);
+    
+    // 如果您想要更複雜的視覺效果，還可以根據分數修改線條粗細 (strokeWeight) 
+    // 或使用 sin/cos 函數讓圖案的動畫效果有所不同 [8, 9]。
 }
 
 
@@ -151,6 +159,8 @@ class Particle {
     update() {
         this.applyForce(createVector(0, GRAVITY)); // 施加重力
         this.vel.add(this.acc); // 更新速度
+        // 摩擦力或空氣阻力，讓粒子慢下來
+        this.vel.mult(0.95); 
         this.pos.add(this.vel); // 更新位置
         this.acc.mult(0); // 重設加速度
         this.lifespan -= 4; // 減少生命值 (使其逐漸消失)
@@ -159,6 +169,7 @@ class Particle {
     show() {
         strokeWeight(3);
         // 顏色使用 HSB 模式，H: 煙火顏色, S: 100, B: 100, Alpha: lifespan
+        // 顏色模式：stroke(h, s, b, alpha)
         stroke(this.hue, 255, 255, this.lifespan); 
         point(this.pos.x, this.pos.y);
     }
@@ -177,9 +188,9 @@ class Firework {
         this.pos = createVector(x, y); // 初始位置 (底部中央)
         this.vel = createVector(0, random(-10, -15)); // 初始向上速度
         this.acc = createVector(0, 0); // 加速度
-        this.hue = random(255); // 隨機顏色
+        this.hue = random(255); // 隨機顏色 (0-255)
         this.exploded = false; // 是否已爆炸
-        this.particles = []; // 爆炸後的粒子
+        this.particles = []; // 爆炸後的粒子陣列
     }
 
     applyForce(force) {
@@ -194,7 +205,7 @@ class Firework {
             this.pos.add(this.vel);
             this.acc.mult(0);
 
-            // 檢查是否達到爆炸頂點 (向上速度轉為向下)
+            // 檢查是否達到爆炸頂點 (向上速度轉為向下，即 vel.y >= 0)
             if (this.vel.y >= 0) {
                 this.explode();
                 this.exploded = true;
@@ -213,6 +224,7 @@ class Firework {
     explode() {
         // 產生 100 個粒子
         for (let i = 0; i < 100; i++) {
+            // 讓所有粒子繼承煙火的顏色
             this.particles.push(new Particle(this.pos.x, this.pos.y, this.hue));
         }
     }
@@ -221,7 +233,8 @@ class Firework {
         if (!this.exploded) {
             // 繪製火箭上升
             strokeWeight(4);
-            stroke(this.hue, 255, 255);
+            // 顏色模式：stroke(h, s, b)
+            stroke(this.hue, 255, 255); 
             point(this.pos.x, this.pos.y);
         } else {
             // 繪製粒子
